@@ -33,5 +33,8 @@ Works with Atlassian Cloud and Data Center. Default branch: `atlassian-mcp-main`
   before committing. Tests must not write to the real audit log (`tests/conftest.py`).
 - CI job `test` is bound to required checks `test (3.11|3.12|3.13)`: never rename it or add
   matrix keys. Bump the version in `pyproject.toml` and `__init__.py`, add a CHANGELOG entry.
-- Commits: conventional (`feat:`, `fix:`, `docs:` ...); body sections Description / Root Cause /
-  Test Case, then `Fixes: <user or Jira>`. PRs into `atlassian-mcp-main` use the PR template.
+- Commits: title `Fixes: <user or Jira> --> <type>: <summary>` (conventional type: `feat:`,
+  `fix:`, `docs:`, `ci:` ...); body `Fixes: ...`, then Description / Root Cause / Test Case /
+  Reviewers. PRs into `atlassian-mcp-main` use the PR template; squash-merge keeps the PR title.
+- Copilot review rules live in `.github/copilot-instructions.md` and `.github/instructions/`;
+  update them when conventions change.
