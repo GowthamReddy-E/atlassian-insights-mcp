@@ -13,3 +13,10 @@ Thanks for helping improve Atlassian Insights MCP!
 
 Please open an issue first for large changes. Conventions for tool names, decorators and
 formats are in [CLAUDE.md](CLAUDE.md).
+
+## Automated review
+
+Every PR gets an automatic GitHub Copilot review that follows
+[.github/copilot-instructions.md](.github/copilot-instructions.md), plus path-specific rules in
+[.github/instructions/](.github/instructions/). Claude Code uses [CLAUDE.md](CLAUDE.md). Keep these
+files up to date when project conventions change.
