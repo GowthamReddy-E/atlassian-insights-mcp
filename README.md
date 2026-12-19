@@ -1,0 +1,191 @@
+# Atlassian Insights MCP
+
+[![CI](https://github.com/GowthamReddy-E/atlassian-insights-mcp/actions/workflows/ci.yml/badge.svg?branch=atlassian-mcp-main)](https://github.com/GowthamReddy-E/atlassian-insights-mcp/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+
+An open-source [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that lets AI
+assistants (Claude Code, Claude Desktop, Cursor and others) **write Confluence pages** and
+**work Jira tickets**. The model writes **Markdown**; the server turns it into real Confluence
+pages (tables, code blocks, info/warning panels, table of contents, page links, status labels)
+and Jira formatting. It has **34 tools**, **4 ready-made prompts**, a **read-only mode** and
+**space / project allow-lists**.
+
+Works with **Atlassian Cloud** (`*.atlassian.net`) and **Data Center / Server**.
+
+> **Status:** v0.1.0 ([changelog](CHANGELOG.md)). Tested against mocked Cloud and Data Center
+> APIs; not yet tested against a live site.
+
+Sibling projects: [Jenkins MCP](https://github.com/GowthamReddy-E/Jenkins_mcp) and
+[gh-insights-mcp](https://github.com/GowthamReddy-E/gh-insights-mcp).
+
+## Quick start (Claude Code)
+
+```bash
+# 1. Install (Python 3.11+; on macOS: brew install python@3.12)
+git clone https://github.com/GowthamReddy-E/atlassian-insights-mcp.git
+cd atlassian-insights-mcp
+python3.12 -m venv .venv
+.venv/bin/pip install -e .
+
+# 2a. Register: Atlassian Cloud (read-only to start)
+#     API token: https://id.atlassian.com/manage-profile/security/api-tokens
+claude mcp add atlassian --scope user \
+  -e CONFLUENCE_URL=https://your-site.atlassian.net/wiki \
+  -e JIRA_URL=https://your-site.atlassian.net \
+  -e ATLASSIAN_EMAIL=you@example.com \
+  -e ATLASSIAN_API_TOKEN=your-api-token \
+  -e ATLASSIAN_READ_ONLY=true \
+  -- "$(pwd)/.venv/bin/atlassian-insights-mcp"
+
+# 2b. Or Data Center: one Personal Access Token per product (profile -> Personal Access Tokens)
+claude mcp add atlassian --scope user \
+  -e ATLASSIAN_DEPLOYMENT=datacenter \
+  -e CONFLUENCE_URL=https://confluence.example.com -e CONFLUENCE_TOKEN=your-pat \
+  -e JIRA_URL=https://jira.example.com -e JIRA_TOKEN=your-pat \
+  -e ATLASSIAN_READ_ONLY=true \
+  -- "$(pwd)/.venv/bin/atlassian-insights-mcp"
+
+# 3. Check it
+claude mcp list        # atlassian: ... ✔ Connected
+```
+
+Then ask Claude *"run whoami on the atlassian server"*. When it looks right, drop
+`ATLASSIAN_READ_ONLY` (or set it to `false`), ideally together with an allow-list such as
+`CONFLUENCE_ALLOWED_SPACES=ENG` and `JIRA_ALLOWED_PROJECTS=PLAT`.
+
+### JSON config (Claude Desktop, Cursor, `.mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "atlassian": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/GowthamReddy-E/atlassian-insights-mcp@v0.1.0",
+               "atlassian-insights-mcp"],
+      "env": {
+        "CONFLUENCE_URL": "https://your-site.atlassian.net/wiki",
+        "JIRA_URL": "https://your-site.atlassian.net",
+        "ATLASSIAN_EMAIL": "you@example.com",
+        "ATLASSIAN_API_TOKEN": "your-api-token",
+        "ATLASSIAN_READ_ONLY": "true"
+      }
+    }
+  }
+}
+```
+
+## Things to ask
+
+- *"Write a design doc for the new login service in the ENG space under 'Architecture'."*
+- *"Add a 'Rollback' section to the payments runbook."* (changes only that section)
+- *"Summarize the 'Q1 plan' page and tell me which of its Jira tickets are still open."*
+- *"File a bug for this stack trace in PLAT."* · *"Move PLAT-123 to In Review with a comment."*
+- *"Turn this plan into an epic with stories in PLAT, with dependencies."*
+- *"What's on my plate?"* (`jira_my_work`) · *"Triage PLAT-88."*
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ATLASSIAN_DEPLOYMENT` | `cloud` | `cloud` or `datacenter` |
+| `CONFLUENCE_URL` | — | Cloud: `https://site.atlassian.net/wiki`; DC: `https://confluence.example.com` |
+| `JIRA_URL` | — | Cloud: `https://site.atlassian.net`; DC: `https://jira.example.com` |
+| `ATLASSIAN_EMAIL` + `ATLASSIAN_API_TOKEN` | — | Cloud credentials (Basic auth), shared by both products |
+| `CONFLUENCE_TOKEN` / `JIRA_TOKEN` | — | Data Center Personal Access Tokens (Bearer); take precedence |
+| `ATLASSIAN_READ_ONLY` | `false` | Hide every tool that writes |
+| `CONFLUENCE_ALLOWED_SPACES` / `JIRA_ALLOWED_PROJECTS` | — | Comma-separated; writes elsewhere are refused |
+| `CONFLUENCE_DEFAULT_SPACE` / `JIRA_DEFAULT_PROJECT` | — | Used when a tool call omits the space / project |
+| `ATLASSIAN_TOOLSETS` | all | Presets `writer`, `tickets`, `all`, or groups (below) |
+| `ATLASSIAN_CA_BUNDLE` / `ATLASSIAN_VERIFY_SSL` | — / `true` | TLS for internal servers (OS trust store is used by default) |
+| `ATLASSIAN_TIMEOUT` | `30` | Seconds per request |
+| `ATLASSIAN_AUDIT_LOG` | `~/.atlassian-insights-mcp/audit.jsonl` | JSON-lines log of every write; `off` to disable the file |
+
+Configure only Confluence or only Jira if you like: the other product's tools are not loaded.
+Settings can also come from a `.env` file (see [.env.example](.env.example)).
+
+## Tools
+
+✏️ = writes, 🛑 = destructive (clients ask for confirmation). Both are hidden in read-only mode.
+
+### Insights (start here) — group `insights`
+| Tool | What it does |
+|---|---|
+| `confluence_write_doc` ✏️ | Create-or-update a page by title from Markdown; no-op if unchanged (safe to repeat) |
+| `confluence_get_template` | Markdown skeletons: design_doc, rfc, runbook, release_notes, meeting_notes, postmortem |
+| `confluence_summarize_page` | Outline, labels, children, recent comments, mentioned Jira issues with live status |
+| `jira_triage_issue` | Full issue + flags: blocked, unassigned, overdue, stale, no description; web links |
+| `jira_my_work` | Assigned to me (by status), reported by me, watched & recently updated |
+| `jira_create_issues_bulk` ✏️ | Up to 50 issues under an (optionally new) epic, with "blocked by" links |
+
+### Confluence — groups `confluence_pages`, `confluence_search`, `confluence_comments`
+| Tool | What it does |
+|---|---|
+| `confluence_get_page` | Page by id or space + title as Markdown, with outline; optionally one `section` |
+| `confluence_list_spaces` · `confluence_list_child_pages` | Browse |
+| `confluence_search` | Text search or raw CQL, filtered by space and type |
+| `confluence_create_page` ✏️ | New page from Markdown, under a parent, with labels |
+| `confluence_update_page` ✏️ | Replace the whole body; `expected_version` guards against overwriting |
+| `confluence_update_section` ✏️ | Replace / append / prepend / delete one heading's section; rest untouched |
+| `confluence_append_to_page` ✏️ | Add content at the end or start |
+| `confluence_add_labels` ✏️ | Add labels |
+| `confluence_list_comments` · `confluence_add_comment` ✏️ | Footer comments |
+| `confluence_delete_page` 🛑 | Move a page to the trash |
+
+### Jira — groups `jira_issues`, `jira_search`, `jira_workflow`
+| Tool | What it does |
+|---|---|
+| `jira_get_issue` | Compact issue with Markdown description, links, subtasks, custom fields by name, comments |
+| `jira_search` | JQL search, compact rows |
+| `jira_list_projects` · `jira_get_create_fields` | Projects; issue types and fields (required, allowed values) |
+| `jira_create_issue` ✏️ | Markdown description, assignee by email/name/`me`, parent/epic, custom fields by name |
+| `jira_update_issue` ✏️ | Change only the given fields; add/remove labels |
+| `jira_add_comment` ✏️ | Markdown comment |
+| `jira_list_transitions` · `jira_transition_issue` ✏️ | Move by status name, with comment / resolution |
+| `jira_assign_issue` ✏️ | `me`, email, name, account id / username, or unassign |
+| `jira_list_link_types` · `jira_link_issues` ✏️ | Issue links ("A blocks B") |
+| `jira_link_to_confluence` ✏️ | Add a Confluence page (or any URL) as a web link |
+| `jira_delete_issue` 🛑 | Permanently delete |
+
+### Other — group `users`
+`whoami` (connection check for both products) · `jira_search_users`
+
+### Prompts (slash commands, e.g. `/mcp__atlassian__write_design_doc`)
+`write_design_doc` · `meeting_notes` (page + Jira action items) · `file_bug_from_failure`
+(pairs well with Jenkins MCP's `analyze_build_failure`) · `plan_to_tickets`
+
+## Markdown → Confluence
+
+| Markdown | Confluence |
+|---|---|
+| `# Heading`, lists, tables, `**bold**`, `` `code` ``, `~~strike~~`, links, images | native |
+| ```` ```python ```` fenced code | Code block macro with language |
+| `> [!NOTE]` / `[!INFO]` · `[!TIP]` · `[!IMPORTANT]` · `[!WARNING]` / `[!CAUTION]` | Info · Tip · Note · Warning panels |
+| `[TOC]` on its own line | Table of contents macro |
+| `[[Page Title]]` or `[[Page Title\|link text]]` | Link to another page in the space |
+| `{status:In Progress\|blue}` | Status lozenge (grey, red, yellow, green, blue, purple) |
+
+Raw HTML in Markdown is escaped. Pass `format="storage"` to send Confluence storage XHTML
+directly. When reading, macros without a Markdown equivalent show as `[macro: name]`;
+section edits work on the raw page, so those macros are never lost.
+
+## Safety
+
+- **Read-only mode** removes every write tool; **allow-lists** restrict where writes can go.
+- Every write is recorded in the audit log (secrets redacted). Deletes are 🛑 and ask first.
+- Page updates check the version, so a concurrent edit is never silently overwritten.
+- Page and ticket text is untrusted (it can contain prompt-injection text); the server returns
+  it as data. See [SECURITY.md](SECURITY.md).
+
+## Development
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]" -c requirements-lock.txt
+.venv/bin/pytest -q && .venv/bin/ruff check .
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [PROJECT_PLAN.md](PROJECT_PLAN.md) (roadmap).
+
+## License
+
+MIT
