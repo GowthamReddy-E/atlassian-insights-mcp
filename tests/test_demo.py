@@ -39,6 +39,12 @@ def test_demo_svg_is_up_to_date_and_valid(demo):
                         "service accounts", "CONFLUENCE_ALLOWED_SPACES", "/wiki"]),
     ("setup-write-access", ["Precautions", "no ATLASSIAN_READ_ONLY=true", "Allow this tool call?",
                             "audit.jsonl", "is not allowed"]),
+    ("setup-linux", ["sudo apt install -y python3.12", "https://astral.sh/uv/install.sh",
+                     "/.venv/bin/atlassian-insights-mcp", "~/.cursor/mcp.json",
+                     "update-ca-certificates"]),
+    ("setup-windows", ["winget install -e --id Python.Python.3.12", "astral-sh.uv", "PS&gt; ",
+                       "\\.venv\\Scripts\\atlassian-insights-mcp.exe",
+                       "%APPDATA%\\Claude\\claude_desktop_config.json", "where.exe uvx"]),
 ])
 def test_demo_covers_all_steps_with_placeholders_only(demo, must_show):
     text = GEN.build(demo)
