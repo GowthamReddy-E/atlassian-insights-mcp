@@ -489,3 +489,15 @@ def test_days_since_keeps_the_timezone_offset():
     assert _days_since(now.strftime("%Y-%m-%dT%H:%M:%S.000%z")) == 0
     assert _days_since((now - dt.timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%S.000%z")) == 3
     assert _days_since("2026-01-01") is not None and _days_since("garbage") is None
+
+
+async def test_prompts_render_without_empty_arguments():
+    async with Client(server()) as c:
+        notes = (await c.get_prompt("meeting_notes", {"notes": "n"})).messages[0].content.text
+        with_space = (await c.get_prompt("meeting_notes", {"notes": "n", "space": "ENG"})
+                      ).messages[0].content.text
+        bug = (await c.get_prompt("file_bug_from_failure", {"error": "boom"})
+               ).messages[0].content.text
+    assert "space=''" not in notes and "confluence_write_doc(title=" in notes
+    assert "confluence_write_doc(space='ENG', title=" in with_space
+    assert "jira_create_issue(issue_type='Bug')" in bug and "boom" in bug

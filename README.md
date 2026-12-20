@@ -13,8 +13,9 @@ and Jira formatting. It has **34 tools**, **4 ready-made prompts**, a **read-onl
 
 Works with **Atlassian Cloud** (`*.atlassian.net`) and **Data Center / Server**.
 
-> **Status:** v0.1.1 ([changelog](CHANGELOG.md)). Read and write tools tested against a live
-> Atlassian Cloud site; Data Center tested against mocked APIs only.
+> **Status:** v0.2.0 ([changelog](CHANGELOG.md)). 32 of 34 tools and all 4 prompts tested against a
+> live Atlassian Cloud site (`confluence_create_page` / `confluence_update_page` use the same API
+> calls as the tested `confluence_write_doc`). Data Center: mocked APIs only.
 
 Sibling projects: [Jenkins MCP](https://github.com/GowthamReddy-E/Jenkins_mcp) and
 [gh-insights-mcp](https://github.com/GowthamReddy-E/gh-insights-mcp).
@@ -79,7 +80,7 @@ Start a new Claude Code session and ask *"run whoami on the atlassian server"*, 
     "atlassian": {
       "command": "uvx",
       "args": ["--from",
-               "git+https://github.com/GowthamReddy-E/atlassian-insights-mcp@v0.1.1",
+               "git+https://github.com/GowthamReddy-E/atlassian-insights-mcp@v0.2.0",
                "atlassian-insights-mcp"],
       "env": {
         "CONFLUENCE_URL": "https://your-site.atlassian.net/wiki",

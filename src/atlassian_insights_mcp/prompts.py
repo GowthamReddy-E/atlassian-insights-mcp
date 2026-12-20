@@ -39,8 +39,8 @@ def register_prompts(mcp: MCPServer, products: list[Product]) -> None:
                 "Turn these meeting notes into a tidy page.\n"
                 "1. Use confluence_get_template(name='meeting_notes') as the structure.\n"
                 "2. Extract decisions and action items (owner, action, due date).\n"
-                f"3. Call confluence_write_doc(space='{space}') with a title like "
-                "'YYYY-MM-DD <topic>'.\n"
+                f"3. Call confluence_write_doc({f'space={space!r}, ' if space else ''}title="
+                "'YYYY-MM-DD <topic>', ...).\n"
                 f"{jira}"
                 f"Notes:\n{notes}"
             )
