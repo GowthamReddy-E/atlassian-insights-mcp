@@ -11,7 +11,8 @@ pages (tables, code blocks, info/warning panels, table of contents, page links, 
 and Jira formatting. It has **34 tools**, **4 ready-made prompts**, a **read-only mode** and
 **space / project allow-lists**.
 
-Works with **Atlassian Cloud** (`*.atlassian.net`) and **Data Center / Server**.
+Works with **any Atlassian site**: Atlassian Cloud (`*.atlassian.net`) and Data Center / Server.
+You only change the URLs and the credentials ([see below](#works-with-any-atlassian-site)).
 
 > **Status:** v0.2.0 ([changelog](CHANGELOG.md)). 32 of 34 tools and all 4 prompts tested against a
 > live Atlassian Cloud site (`confluence_create_page` / `confluence_update_page` use the same API
@@ -21,6 +22,8 @@ Sibling projects: [Jenkins MCP](https://github.com/GowthamReddy-E/Jenkins_mcp) a
 [gh-insights-mcp](https://github.com/GowthamReddy-E/gh-insights-mcp).
 
 ## Quick start (Claude Code)
+
+<p align="center"><img src="docs/demo/setup-cloud.svg" alt="Animated walkthrough: clone and install, create an Atlassian API token, claude mcp add, ask Claude to summarize a Confluence page and its open Jira tickets" width="900"></p>
 
 ### 1. Get a token
 
@@ -72,7 +75,11 @@ Start a new Claude Code session and ask *"run whoami on the atlassian server"*, 
 `ATLASSIAN_READ_ONLY` and with an allow-list such as `CONFLUENCE_ALLOWED_SPACES=ENG` and
 `JIRA_ALLOWED_PROJECTS=PLAT` ([details](docs/auth.md#going-from-read-only-to-writing)).
 
+<p align="center"><img src="docs/demo/setup-write-access.svg" alt="Animated walkthrough: precautions, register with writes limited to one space and project, Claude asks before writing a page and moving a ticket, audit log, a refused write" width="900"></p>
+
 ### JSON config (Claude Desktop, Cursor, `.mcp.json`)
+
+<p align="center"><img src="docs/demo/setup-json-config.svg" alt="Animated walkthrough: install uv, create an Atlassian API token, paste the JSON config, restart and check" width="900"></p>
 
 ```json
 {
@@ -96,6 +103,41 @@ Start a new Claude Code session and ask *"run whoami on the atlassian server"*, 
 
 `uvx` (from [uv](https://docs.astral.sh/uv/)) downloads and runs the server; no clone needed.
 Pin a release tag (as above) or use `@atlassian-mcp-main` for the latest code.
+
+## Works with any Atlassian site
+
+Nothing in the server is tied to one site. To use it with another Atlassian, change **only these
+values**; the tools, prompts and safety settings stay the same.
+
+<p align="center"><img src="docs/demo/setup-any-site.svg" alt="Animated walkthrough: which values change for Atlassian Cloud, Data Center and company sites, admin checks, allow-lists" width="900"></p>
+
+| | Atlassian Cloud | Data Center / Server (self-hosted) |
+|---|---|---|
+| Looks like | `https://acme.atlassian.net` | `https://confluence.acme.com`, `https://jira.acme.com` |
+| `ATLASSIAN_DEPLOYMENT` | `cloud` (default, can be left out) | `datacenter` |
+| `CONFLUENCE_URL` | `https://<site>.atlassian.net/wiki` (with `/wiki`) | `https://confluence.acme.com` (no `/wiki`) |
+| `JIRA_URL` | `https://<site>.atlassian.net` | `https://jira.acme.com` |
+| Credentials | `ATLASSIAN_EMAIL` + `ATLASSIAN_API_TOKEN` of an account on **that** site | `CONFLUENCE_TOKEN` + `JIRA_TOKEN` (Personal Access Tokens) |
+| Network | internet | often VPN; company CA via `ATLASSIAN_CA_BUNDLE` |
+| Tested | live | mocked APIs only |
+
+Only Confluence or only Jira on the site? Leave the other URL out; its tools are not loaded.
+
+**Using it with your company's Atlassian:**
+1. **Ask your Atlassian admin** whether API tokens are allowed (Atlassian Guard can block them
+   for company-managed accounts), and whether to use your own account or a bot user.
+2. **Use your own token** (recommended: everything you do shows your name, and the server can't
+   do more than you can in the browser) **or a bot user** (e.g. `mcp-bot`, one licensed seat) that
+   can only see the spaces and projects it needs.
+3. **Start read-only**, then allow writes only where needed with
+   `CONFLUENCE_ALLOWED_SPACES` and `JIRA_ALLOWED_PROJECTS`.
+4. **Roll out to a team** with a shared `.mcp.json` that has the URLs and allow-lists but reads
+   each person's credentials from their environment, e.g.
+   `"ATLASSIAN_API_TOKEN": "${ATLASSIAN_API_TOKEN}"`. Pin a release tag so everyone runs the
+   same tested version.
+
+Not supported yet: Atlassian **service accounts** and **API tokens with scopes**. Both go
+through Atlassian's `api.atlassian.com` gateway; use a plain API token of a normal (or bot) user.
 
 ## Things to ask
 
