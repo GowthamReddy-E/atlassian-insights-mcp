@@ -13,6 +13,10 @@ from atlassian_insights_mcp.tools._common import truncate
 MAX_DESCRIPTION_CHARS = 8_000
 MAX_COMMENT_CHARS = 2_000
 MAX_CUSTOM_FIELDS = 25
+# Internal custom fields that mean nothing to a reader (Rank is a LexoRank string, Development
+# is an "{}" summary of linked branches/PRs).
+SKIP_CUSTOM_FIELDS = {"rank", "development", "[chart] date of first response",
+                      "[chart] time in status"}
 # Fields fetched for list views (search, my_work, ...).
 LIST_FIELDS = ["summary", "status", "issuetype", "priority", "assignee", "updated", "duedate",
                "labels", "parent"]
@@ -99,8 +103,10 @@ def full_issue(issue: dict, client: JiraClient, names: dict[str, str],
             out["sprint"] = next((s.get("name") for s in reversed(sprints)
                                   if isinstance(s, dict)), None)
             continue
+        if name.lower() in SKIP_CUSTOM_FIELDS:
+            continue
         simple = _simple_value(value)
-        if simple is not None:
+        if simple is not None and simple != "{}":
             custom[name] = simple
     out["custom_fields"] = custom or None
     comments = (f.get("comment") or {}).get("comments") or []

@@ -3,6 +3,26 @@
 All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-20
+
+First run against a live Atlassian Cloud site: every read tool, and the write tools on a test
+page and two test issues (create, write twice, section edit, append, comment, labels, create
+issue, link, transition, update, assign, web link, delete).
+
+### Fixed
+- Personal space keys (`~5f1a2b3c...`) kept their case: they were upper-cased and "not found".
+- `confluence_write_doc` re-writing identical content no longer creates a new version: the
+  attributes Confluence adds on save (`ac:macro-id`, `ac:schema-version`, `ri:version-at-save`)
+  are ignored when comparing.
+- `jira_triage_issue` age and "days since update" honour the site's timezone offset
+  (showed `-1` days).
+- Internal Jira fields `Rank` and `Development` are no longer listed as custom fields.
+
+### Docs
+- `docs/auth.md`: step-by-step API token / Personal Access Token guide, setup, read-only to
+  writes, rotating and revoking, troubleshooting.
+- README quick start reorganised; JSON config no longer points at a tag that did not exist.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

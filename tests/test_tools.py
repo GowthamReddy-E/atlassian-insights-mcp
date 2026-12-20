@@ -245,6 +245,7 @@ async def test_datacenter_create_page_uses_v1_and_bearer():
 # ---- Jira ---------------------------------------------------------------------------------
 
 FIELDS = [{"id": "summary", "name": "Summary"},
+          {"id": "customfield_10019", "name": "Rank"},
           {"id": "customfield_10016", "name": "Story Points"},
           {"id": "customfield_10020", "name": "Sprint"}]
 
@@ -282,7 +283,7 @@ async def test_get_issue_is_compact_markdown():
         "fields": {
             "summary": "S", "status": {"name": "To Do", "statusCategory": {"key": "new"}},
             "issuetype": {"name": "Story"}, "assignee": None, "created": "2026-12-01T00:00:00",
-            "description": "h2. raw", "customfield_10016": 5,
+            "description": "h2. raw", "customfield_10016": 5, "customfield_10019": "0|i0000w:",
             "customfield_10020": [{"name": "Sprint 4"}],
             "issuelinks": [{"type": {"inward": "is blocked by", "outward": "blocks"},
                             "inwardIssue": {"key": "PLAT-2", "fields": {
@@ -441,3 +442,50 @@ async def test_whoami_reports_both_products():
     out = await call("whoami")
     assert out["confluence"]["user"] == {"name": "Me", "account_id": "a1"}
     assert "401" in out["jira"]["error"] and out["deployment"] == "cloud"
+
+
+@respx.mock
+async def test_personal_space_keys_keep_their_case():
+    key = "~5f1a2b3cabcdef"
+    personal = {**SPACE, "id": "77", "key": key}
+    spaces = respx.get(f"{C}/api/v2/spaces", params={"keys": key}).mock(
+        return_value=httpx.Response(200, json={"results": [personal]}))
+    respx.get(f"{C}/api/v2/pages").mock(return_value=httpx.Response(200, json={"results": []}))
+    create = respx.post(f"{C}/api/v2/pages").mock(return_value=httpx.Response(
+        200, json={**cloud_page("9", "Notes", version=1), "spaceId": "77"}))
+    respx.get(f"{C}/api/v2/spaces/77").mock(return_value=httpx.Response(200, json=personal))
+    out = await call("confluence_write_doc", {"title": "Notes", "content": "x", "space": key},
+                     confluence_allowed_spaces=f"eng,{key}")
+    assert spaces.called and body(create)["spaceId"] == "77"
+    assert out["space_key"] == key
+    err = await call_error("confluence_write_doc", {"title": "N", "content": "x",
+                                                    "space": "~OTHER"},
+                           confluence_allowed_spaces=key)
+    assert "not allowed" in err
+
+
+@respx.mock
+async def test_write_doc_ignores_confluence_save_attributes():
+    """Confluence adds macro ids / schema versions on save: re-writing the same Markdown must
+    not create a new version (found on a live Cloud site)."""
+    mock_space()
+    saved = ('<ac:structured-macro ac:name="toc" ac:schema-version="1" ac:macro-id="321f" />\n'
+             '<h2>A</h2>\n<ul>\n<li><ac:link>'
+             '<ri:page ri:content-title="P" ri:version-at-save="1" /></ac:link></li>\n</ul>')
+    respx.get(f"{C}/api/v2/pages").mock(return_value=httpx.Response(200, json={"results": [
+        cloud_page(storage=saved)]}))
+    update = respx.put(f"{C}/api/v2/pages/1")
+    out = await call("confluence_write_doc", {"title": "Doc", "space": "ENG",
+                                              "content": "[TOC]\n\n## A\n\n- [[P]]"})
+    assert out["action"] == "unchanged" and not update.called
+
+
+def test_days_since_keeps_the_timezone_offset():
+    import datetime as dt
+
+    from atlassian_insights_mcp.tools.insights import _days_since
+
+    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    assert _days_since(now.strftime("%Y-%m-%dT%H:%M:%S.000%z")) == 0
+    assert _days_since((now - dt.timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%S.000%z")) == 3
+    assert _days_since("2026-01-01") is not None and _days_since("garbage") is None

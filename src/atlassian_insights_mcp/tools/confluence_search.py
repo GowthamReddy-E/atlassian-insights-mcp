@@ -5,6 +5,7 @@ from __future__ import annotations
 from mcp.server.mcpserver import Context
 
 from atlassian_insights_mcp.clients.base import AtlassianError
+from atlassian_insights_mcp.config import space_key
 from atlassian_insights_mcp.tools._common import Registrar, confluence_from
 
 
@@ -26,7 +27,7 @@ def register(t: Registrar) -> None:
             if query:
                 parts.append(f"(title ~ {cql_quote(query)} OR text ~ {cql_quote(query)})")
             if space:
-                parts.append(f"space = {cql_quote(space.upper())}")
+                parts.append(f"space = {cql_quote(space_key(space))}")
             if content_type:
                 parts.append(f"type = {cql_quote(content_type)}")
             if not parts:
