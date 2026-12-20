@@ -195,6 +195,7 @@ section edits work on the raw page, so those macros are never lost.
 - **Read-only mode** removes every write tool; **allow-lists** restrict where writes can go.
 - Every write is recorded in the audit log (secrets redacted). Deletes are 🛑 and ask first.
 - Page updates check the version, so a concurrent edit is never silently overwritten.
+- Page bodies are capped at 1,000,000 characters (Confluence's own limit is about 5 MB).
 - Page and ticket text is untrusted (it can contain prompt-injection text); the server returns
   it as data. See [SECURITY.md](SECURITY.md).
 

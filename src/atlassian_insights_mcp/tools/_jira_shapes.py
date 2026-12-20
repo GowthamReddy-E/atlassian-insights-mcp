@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from atlassian_insights_mcp.clients.base import AtlassianError
@@ -20,6 +21,30 @@ SKIP_CUSTOM_FIELDS = {"rank", "development", "[chart] date of first response",
 # Fields fetched for list views (search, my_work, ...).
 LIST_FIELDS = ["summary", "status", "issuetype", "priority", "assignee", "updated", "duedate",
                "labels", "parent"]
+
+
+_DC_SPRINT_RX = re.compile(r"[\[,]name=([^,\]]*)")
+_DC_STATE_RX = re.compile(r"[\[,]state=([^,\]]*)")
+
+
+def sprint_name(value: Any) -> str | None:
+    """Current sprint name from the Sprint field: a list of dicts on Cloud, a list of
+    'com.atlassian.greenhopper...Sprint@1a2b[id=1,state=ACTIVE,name=Sprint 4,...]' strings on
+    Data Center. Prefers the active sprint, else the last one."""
+    sprints = value if isinstance(value, list) else [value]
+    parsed: list[tuple[str, str]] = []  # (name, state)
+    for s in sprints:
+        if isinstance(s, dict) and s.get("name"):
+            parsed.append((s["name"], str(s.get("state", "")).lower()))
+        elif isinstance(s, str):
+            name = _DC_SPRINT_RX.search(s)
+            if name:
+                state = _DC_STATE_RX.search(s)
+                parsed.append((name.group(1), state.group(1).lower() if state else ""))
+    active = [n for n, st in parsed if st == "active"]
+    if active:
+        return active[-1]
+    return parsed[-1][0] if parsed else None
 
 
 def user_name(u: dict | None) -> str | None:
@@ -99,9 +124,7 @@ def full_issue(issue: dict, client: JiraClient, names: dict[str, str],
             continue
         name = names.get(fid, fid)
         if name.lower() == "sprint" and value:
-            sprints = value if isinstance(value, list) else [value]
-            out["sprint"] = next((s.get("name") for s in reversed(sprints)
-                                  if isinstance(s, dict)), None)
+            out["sprint"] = sprint_name(value)
             continue
         if name.lower() in SKIP_CUSTOM_FIELDS:
             continue

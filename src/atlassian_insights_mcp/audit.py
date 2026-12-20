@@ -21,7 +21,9 @@ log = logging.getLogger("atlassian_insights_mcp.audit")
 
 DEFAULT_PATH = "~/.atlassian-insights-mcp/audit.jsonl"
 _SECRET_KEY_RX = re.compile(
-    r"pass(word|wd)?|pwd|secret|token|api[_-]?key|private[_-]?key|credential", re.IGNORECASE
+    r"pass(word|wd)?|pwd|secret|token|api[_-]?key|private[_-]?key|credential|authorization"
+    r"|cookie|bearer",
+    re.IGNORECASE,
 )
 MAX_VALUE_CHARS = 500
 

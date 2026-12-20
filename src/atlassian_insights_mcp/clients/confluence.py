@@ -11,6 +11,18 @@ from typing import Any
 from atlassian_insights_mcp.clients.base import AtlassianClient, AtlassianError
 from atlassian_insights_mcp.config import Settings, space_key
 
+# Confluence Cloud rejects page bodies over roughly 5 MB; stay well below so the model gets a clear
+# message instead of a 413 / 500, and huge generated pages don't happen by accident.
+MAX_PAGE_STORAGE_CHARS = 1_000_000
+
+
+def check_storage_size(storage: str) -> None:
+    if len(storage) > MAX_PAGE_STORAGE_CHARS:
+        raise AtlassianError(
+            f"Page body is {len(storage):,} characters; the limit is {MAX_PAGE_STORAGE_CHARS:,}. "
+            "Split it into child pages."
+        )
+
 
 class ConfluenceClient(AtlassianClient):
     def __init__(self, settings: Settings) -> None:
@@ -122,6 +134,7 @@ class ConfluenceClient(AtlassianClient):
 
     async def create_page(self, space_key: str, title: str, storage: str,
                           parent_id: str | None = None) -> dict:
+        check_storage_size(storage)
         if self.is_cloud:
             body: dict[str, Any] = {
                 "spaceId": await self.space_id(space_key), "status": "current", "title": title,
@@ -142,6 +155,7 @@ class ConfluenceClient(AtlassianClient):
                           message: str = "") -> dict:
         """Write a new version of `page` (as returned by get_page). Confluence rejects the update
         with 409 if someone saved a newer version in between, so nothing is overwritten blindly."""
+        check_storage_size(storage)
         version: dict[str, Any] = {"number": int(page["version"]) + 1}
         if message:
             version["message"] = message
@@ -208,6 +222,7 @@ class ConfluenceClient(AtlassianClient):
         ]
 
     async def add_comment(self, page_id: str, storage: str) -> dict:
+        check_storage_size(storage)
         if self.is_cloud:
             c = await self.post("/api/v2/footer-comments", json={
                 "pageId": page_id, "body": {"representation": "storage", "value": storage},
