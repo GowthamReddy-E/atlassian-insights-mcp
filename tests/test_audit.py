@@ -3,6 +3,7 @@
 import json
 import os
 import stat
+import sys
 
 import httpx
 import respx
@@ -26,7 +27,8 @@ def test_redact_masks_secrets_and_hashes_long_values():
 def test_file_is_private(tmp_path):
     path = tmp_path / "sub" / "audit.jsonl"
     AuditLog(str(path), "https://x", "me").record("t", {}, outcome="ok", duration_ms=1)
-    assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
+    if sys.platform != "win32":  # Windows has no POSIX permission bits
+        assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
     assert entries(path)[0]["sites"] == "https://x"
 
 
