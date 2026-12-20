@@ -17,6 +17,8 @@ Works with Atlassian Cloud and Data Center. Default branch: `atlassian-mcp-main`
 - `formats/storage.py` Markdown -> storage; `formats/to_markdown.py` storage/HTML -> Markdown
   (read only); `formats/wiki.py` Markdown -> Jira wiki; `formats/sections.py` heading-based edits
   on raw storage (never round-trip a page through Markdown to edit it).
+- `docs/demo/make_setup_demo.py`: generates the README setup videos (SVG); rerun it after editing
+  scenes, and bump its `VERSION` on release (`tests/test_demo.py` checks both). Placeholders only.
 - `tools/<group>.py`: `register(t: Registrar)`; groups, presets and the product each group needs
   are in `tools/__init__.py`. `tools/insights.py`: one-call tools; `prompts.py`: prompts.
 
