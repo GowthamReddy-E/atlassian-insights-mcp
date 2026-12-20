@@ -8,6 +8,8 @@ The animated walkthroughs in the main README are generated, not recorded:
 | `setup-json-config.svg` | No clone: install uv, create a token, paste the JSON config (`uvx`), restart and check |
 | `setup-any-site.svg` | Using it with any Atlassian site: which values change for Cloud, Data Center and company sites |
 | `setup-write-access.svg` | Turning on writes: precautions, allow-lists, approval prompt, audit log, refused writes |
+| `setup-linux.svg` | Linux: apt/dnf + uv, clone + `claude mcp add` or JSON config, company CA, check |
+| `setup-windows.svg` | Windows PowerShell: winget installs, `.venv\Scripts`, Claude Desktop config, `where.exe uvx` |
 
 ```bash
 python docs/demo/make_setup_demo.py     # regenerate all demos after editing the scenes

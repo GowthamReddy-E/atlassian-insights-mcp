@@ -3,6 +3,12 @@
 All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Docs
+- Linux and Windows setup videos (`setup-linux.svg`, `setup-windows.svg`) and a Linux vs Windows
+  table in the README (install, virtualenv, server command, config file, company CA, audit log).
+
 ## [0.2.0] - 2026-12-20
 
 32 of 34 tools and all 4 prompts have now run against a live Atlassian Cloud site (not called

@@ -104,6 +104,25 @@ Start a new Claude Code session and ask *"run whoami on the atlassian server"*, 
 `uvx` (from [uv](https://docs.astral.sh/uv/)) downloads and runs the server; no clone needed.
 Pin a release tag (as above) or use `@atlassian-mcp-main` for the latest code.
 
+### Linux and Windows
+
+The same steps work on any OS; only the install commands and paths change. The env vars
+(Cloud or Data Center) are exactly the same everywhere.
+
+<p align="center"><img src="docs/demo/setup-linux.svg" alt="Animated walkthrough on Linux: apt install Python and git, install uv, clone and claude mcp add, or paste the JSON config, company CA, check and ask" width="900"></p>
+
+<p align="center"><img src="docs/demo/setup-windows.svg" alt="Animated walkthrough on Windows PowerShell: winget install Python, Git and uv, clone and claude mcp add, or paste the JSON config into Claude Desktop, restart, check and ask" width="900"></p>
+
+| | Linux | Windows (PowerShell) |
+|---|---|---|
+| Install Python 3.11+, git, uv | `sudo apt install -y python3.12 python3.12-venv git` (or `dnf`), then `curl -LsSf https://astral.sh/uv/install.sh \| sh` | `winget install -e --id Python.Python.3.12`, `Git.Git`, `astral-sh.uv`; open a new window |
+| Virtualenv | `python3.12 -m venv .venv && .venv/bin/pip install -e .` | `py -3.12 -m venv .venv; .venv\Scripts\pip install -e .` |
+| Server command | `$(pwd)/.venv/bin/atlassian-insights-mcp` | `$PWD\.venv\Scripts\atlassian-insights-mcp.exe` (line continuation is `` ` `` not `\`) |
+| Config file | Cursor `~/.cursor/mcp.json`, Claude Code `.mcp.json` | Claude Desktop `%APPDATA%\Claude\claude_desktop_config.json`, Cursor `%USERPROFILE%\.cursor\mcp.json` |
+| Company CA (Data Center) | `sudo update-ca-certificates`, or `ATLASSIAN_CA_BUNDLE=/path/ca.pem` | Windows cert store is used automatically, or `ATLASSIAN_CA_BUNDLE=C:\path\ca.pem` |
+| Audit log | `~/.atlassian-insights-mcp/audit.jsonl` | `%USERPROFILE%\.atlassian-insights-mcp\audit.jsonl` |
+| If it doesn't start | run the server command in a terminal to see the config error | same; if the app can't find `uvx`, use the full path from `where.exe uvx` (`\\` in JSON) |
+
 ## Works with any Atlassian site
 
 Nothing in the server is tied to one site. To use it with another Atlassian, change **only these

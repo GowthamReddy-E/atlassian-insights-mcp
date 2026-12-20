@@ -195,6 +195,106 @@ WRITE_SCENES = [
     ]),
 ]
 
+JSON_BLOCK = [
+    ("code", "{"),
+    ("code", '  "mcpServers": {'),
+    ("code", '    "atlassian": {'),
+    ("code", '      "command": "uvx",'),
+    ("code", '      "args": ["--from",'),
+    ("code", f'               "git+{REPO}@{VERSION}",'),
+    ("code", '               "atlassian-insights-mcp"],'),
+    ("code", '      "env": {'),
+    ("code", '        "CONFLUENCE_URL": "https://your-site.atlassian.net/wiki",'),
+    ("code", '        "JIRA_URL": "https://your-site.atlassian.net",'),
+    ("code", '        "ATLASSIAN_EMAIL": "you@example.com",'),
+    ("code", '        "ATLASSIAN_API_TOKEN": "your-api-token",'),
+    ("code", '        "ATLASSIAN_READ_ONLY": "true"'),
+    ("code", "      }"),
+    ("code", "    }"),
+    ("code", "  }"),
+    ("code", "}"),
+]
+
+LINUX_SCENES = [
+    ("1/4  Install Python 3.11+, git and uv (Linux)", [
+        ("cmd", "sudo apt install -y python3.12 python3.12-venv git"),
+        ("dim", "# Fedora / RHEL: sudo dnf install -y python3.12 git    older distros: uv python install 3.12"),
+        ("cmd", "curl -LsSf https://astral.sh/uv/install.sh | sh"),
+        ("cmd", "uvx --version"),
+        ("ok", "uvx 0.14.0"),
+        ("dim", ""),
+        ("note", "# API token: https://id.atlassian.com/manage-profile/security/api-tokens"),
+        ("note", "#   'Create API token' (not 'with scopes')  ->  copy it"),
+    ]),
+    ("2/4  Option A: clone + claude mcp add", [
+        ("cmd", f"git clone {REPO}.git"),
+        ("cmd", "cd atlassian-insights-mcp"),
+        ("cmd", "python3.12 -m venv .venv && .venv/bin/pip install -e ."),
+        ("cmd", "claude mcp add atlassian --scope user \\"),
+        ("cont", "    -e CONFLUENCE_URL=https://your-site.atlassian.net/wiki \\"),
+        ("cont", "    -e JIRA_URL=https://your-site.atlassian.net \\"),
+        ("cont", "    -e ATLASSIAN_EMAIL=you@example.com \\"),
+        ("cont", "    -e ATLASSIAN_API_TOKEN=your-api-token \\"),
+        ("cont", "    -e ATLASSIAN_READ_ONLY=true \\"),
+        ("cont", '    -- "$(pwd)/.venv/bin/atlassian-insights-mcp"'),
+        ("out", "Added stdio MCP server atlassian to user config"),
+    ]),
+    ("3/4  Option B: JSON config, no clone (Cursor, Claude Code .mcp.json)", [
+        ("note", "# Cursor: ~/.cursor/mcp.json        Claude Code: .mcp.json in your project"),
+        *JSON_BLOCK,
+    ]),
+    ("4/4  Check it and ask a question", [
+        ("cmd", "claude mcp list"),
+        ("ok", "atlassian: ~/atlassian-insights-mcp/.venv/bin/atlassian-insights-mcp - ✔ Connected"),
+        ("note", "# Data Center with a company CA? Add it to the system trust store once:"),
+        ("note", "#   sudo cp company-ca.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates"),
+        ("note", "# Audit log of writes: ~/.atlassian-insights-mcp/audit.jsonl"),
+        ("ask", "What Jira work do I have?"),
+        ("tool", "● atlassian - jira_my_work ()"),
+    ]),
+]
+
+WINDOWS_SCENES = [
+    ("1/4  Install Python 3.11+, git and uv (Windows, PowerShell)", [
+        ("ps", "winget install -e --id Python.Python.3.12"),
+        ("ps", "winget install -e --id Git.Git"),
+        ("ps", "winget install -e --id astral-sh.uv"),
+        ("dim", "# open a new PowerShell window so the new commands are on PATH"),
+        ("ps", "py -3.12 --version"),
+        ("ok", "Python 3.12.10"),
+        ("dim", ""),
+        ("note", "# API token: https://id.atlassian.com/manage-profile/security/api-tokens"),
+        ("note", "#   'Create API token' (not 'with scopes')  ->  copy it"),
+    ]),
+    ("2/4  Option A: clone + claude mcp add", [
+        ("ps", f"git clone {REPO}.git"),
+        ("ps", "cd atlassian-insights-mcp"),
+        ("ps", "py -3.12 -m venv .venv; .venv\\Scripts\\pip install -e ."),
+        ("ps", "claude mcp add atlassian --scope user `"),
+        ("cont", "    -e CONFLUENCE_URL=https://your-site.atlassian.net/wiki `"),
+        ("cont", "    -e JIRA_URL=https://your-site.atlassian.net `"),
+        ("cont", "    -e ATLASSIAN_EMAIL=you@example.com `"),
+        ("cont", "    -e ATLASSIAN_API_TOKEN=your-api-token `"),
+        ("cont", "    -e ATLASSIAN_READ_ONLY=true `"),
+        ("cont", '    -- "$PWD\\.venv\\Scripts\\atlassian-insights-mcp.exe"'),
+        ("out", "Added stdio MCP server atlassian to user config"),
+    ]),
+    ("3/4  Option B: JSON config, no clone (Claude Desktop, Cursor)", [
+        ("note", "# Claude Desktop: %APPDATA%\\Claude\\claude_desktop_config.json"),
+        *JSON_BLOCK,
+    ]),
+    ("4/4  Restart the app, check it and ask", [
+        ("note", "# Cursor: same JSON in %USERPROFILE%\\.cursor\\mcp.json"),
+        ("note", "# Fully quit the app (tray icon -> Quit) and start it again."),
+        ("note", "# App can't find uvx? Run  where.exe uvx  and put that full path in \"command\" (use \\\\ in JSON)."),
+        ("ps", "claude mcp list"),
+        ("ok", "atlassian: ...\\.venv\\Scripts\\atlassian-insights-mcp.exe - ✔ Connected"),
+        ("note", "# Audit log of writes: %USERPROFILE%\\.atlassian-insights-mcp\\audit.jsonl"),
+        ("ask", "What Jira work do I have?"),
+        ("tool", "● atlassian - jira_my_work ()"),
+    ]),
+]
+
 # file stem -> (window title, scenes)
 DEMOS = {
     "setup-cloud": ("Atlassian MCP: clone + claude mcp add (Cloud)", CLOUD_SCENES),
@@ -202,6 +302,8 @@ DEMOS = {
     "setup-any-site": ("Atlassian MCP: any Atlassian site (Cloud, Data Center, company)",
                        ANY_SITE_SCENES),
     "setup-write-access": ("Atlassian MCP: turning on writes (with allow-lists)", WRITE_SCENES),
+    "setup-linux": ("Atlassian MCP on Linux", LINUX_SCENES),
+    "setup-windows": ("Atlassian MCP on Windows (PowerShell)", WINDOWS_SCENES),
 }
 
 
