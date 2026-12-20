@@ -13,23 +13,36 @@ and Jira formatting. It has **34 tools**, **4 ready-made prompts**, a **read-onl
 
 Works with **Atlassian Cloud** (`*.atlassian.net`) and **Data Center / Server**.
 
-> **Status:** v0.1.0 ([changelog](CHANGELOG.md)). Tested against mocked Cloud and Data Center
-> APIs; not yet tested against a live site.
+> **Status:** v0.1.1 ([changelog](CHANGELOG.md)). Read and write tools tested against a live
+> Atlassian Cloud site; Data Center tested against mocked APIs only.
 
 Sibling projects: [Jenkins MCP](https://github.com/GowthamReddy-E/Jenkins_mcp) and
 [gh-insights-mcp](https://github.com/GowthamReddy-E/gh-insights-mcp).
 
 ## Quick start (Claude Code)
 
+### 1. Get a token
+
+- **Atlassian Cloud** (`*.atlassian.net`): go to
+  [id.atlassian.com → Security → API tokens](https://id.atlassian.com/manage-profile/security/api-tokens),
+  click **Create API token** (the plain one, *not* "with scopes"), name it, copy it. One token
+  works for both Confluence and Jira.
+- **Data Center / Server**: in Confluence and in Jira, avatar → Profile → **Personal Access
+  Tokens** → Create token (one per product).
+
+Step-by-step guide with exact clicks, URLs, personal space keys, checks and
+troubleshooting: **[docs/auth.md](docs/auth.md)**.
+
+### 2. Install and register
+
 ```bash
-# 1. Install (Python 3.11+; on macOS: brew install python@3.12)
+# Install (Python 3.11+; on macOS: brew install python@3.12)
 git clone https://github.com/GowthamReddy-E/atlassian-insights-mcp.git
 cd atlassian-insights-mcp
 python3.12 -m venv .venv
 .venv/bin/pip install -e .
 
-# 2a. Register: Atlassian Cloud (read-only to start)
-#     API token: https://id.atlassian.com/manage-profile/security/api-tokens
+# Atlassian Cloud (read-only to start). Run this in your own terminal, not in a chat.
 claude mcp add atlassian --scope user \
   -e CONFLUENCE_URL=https://your-site.atlassian.net/wiki \
   -e JIRA_URL=https://your-site.atlassian.net \
@@ -38,7 +51,7 @@ claude mcp add atlassian --scope user \
   -e ATLASSIAN_READ_ONLY=true \
   -- "$(pwd)/.venv/bin/atlassian-insights-mcp"
 
-# 2b. Or Data Center: one Personal Access Token per product (profile -> Personal Access Tokens)
+# Or Data Center: one Personal Access Token per product
 claude mcp add atlassian --scope user \
   -e ATLASSIAN_DEPLOYMENT=datacenter \
   -e CONFLUENCE_URL=https://confluence.example.com -e CONFLUENCE_TOKEN=your-pat \
@@ -46,13 +59,17 @@ claude mcp add atlassian --scope user \
   -e ATLASSIAN_READ_ONLY=true \
   -- "$(pwd)/.venv/bin/atlassian-insights-mcp"
 
-# 3. Check it
 claude mcp list        # atlassian: ... ✔ Connected
 ```
 
-Then ask Claude *"run whoami on the atlassian server"*. When it looks right, drop
-`ATLASSIAN_READ_ONLY` (or set it to `false`), ideally together with an allow-list such as
-`CONFLUENCE_ALLOWED_SPACES=ENG` and `JIRA_ALLOWED_PROJECTS=PLAT`.
+No Jira on your site? Leave out `JIRA_URL` (or `CONFLUENCE_URL` for Jira only).
+
+### 3. Try it, then allow writes
+
+Start a new Claude Code session and ask *"run whoami on the atlassian server"*, then e.g.
+*"summarize Confluence page 123456"*. When it looks right, re-register without
+`ATLASSIAN_READ_ONLY` and with an allow-list such as `CONFLUENCE_ALLOWED_SPACES=ENG` and
+`JIRA_ALLOWED_PROJECTS=PLAT` ([details](docs/auth.md#going-from-read-only-to-writing)).
 
 ### JSON config (Claude Desktop, Cursor, `.mcp.json`)
 
@@ -61,7 +78,8 @@ Then ask Claude *"run whoami on the atlassian server"*. When it looks right, dro
   "mcpServers": {
     "atlassian": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/GowthamReddy-E/atlassian-insights-mcp@v0.1.0",
+      "args": ["--from",
+               "git+https://github.com/GowthamReddy-E/atlassian-insights-mcp@v0.1.1",
                "atlassian-insights-mcp"],
       "env": {
         "CONFLUENCE_URL": "https://your-site.atlassian.net/wiki",
@@ -74,6 +92,9 @@ Then ask Claude *"run whoami on the atlassian server"*. When it looks right, dro
   }
 }
 ```
+
+`uvx` (from [uv](https://docs.astral.sh/uv/)) downloads and runs the server; no clone needed.
+Pin a release tag (as above) or use `@atlassian-mcp-main` for the latest code.
 
 ## Things to ask
 

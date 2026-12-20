@@ -28,6 +28,13 @@ class BearerAuth(httpx.Auth):
         yield request
 
 
+def space_key(key: str) -> str:
+    """Normalize a Confluence space key: global keys are upper case (ENG); personal space keys
+    (`~` + account id or username, e.g. `~5f1a2b3c...`) are case-sensitive and kept as is."""
+    key = (key or "").strip()
+    return key if key.startswith("~") else key.upper()
+
+
 def _csv(value: str) -> list[str]:
     return [x.strip() for x in value.split(",") if x.strip()]
 
@@ -118,7 +125,7 @@ class Settings(BaseSettings):
 
     @property
     def allowed_spaces(self) -> set[str]:
-        return {s.upper() for s in _csv(self.confluence_allowed_spaces)}
+        return {space_key(s) for s in _csv(self.confluence_allowed_spaces)}
 
     @property
     def allowed_projects(self) -> set[str]:

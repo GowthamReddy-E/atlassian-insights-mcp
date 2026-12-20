@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "atlassian-insights-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "An open-source Model Context Protocol (MCP) server for Confluence page writing and Jira tickets"
 readme = "README.md"
 license = { text = "MIT" }

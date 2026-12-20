@@ -188,17 +188,40 @@ class IssueSpec(BaseModel):
 
 
 def _days_since(iso: str | None) -> int | None:
+    """Whole days since a Jira timestamp such as 2026-12-20T08:29:42.842+0530 (keeps the
+    offset: Jira sends times in the site's timezone)."""
     if not iso:
         return None
+    text = iso.strip().replace("Z", "+00:00")
+    text = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", text)  # +0530 -> +05:30
     try:
-        when = dt.datetime.fromisoformat(iso.replace("Z", "+00:00")[:19] + "+00:00")
+        when = dt.datetime.fromisoformat(text)
     except ValueError:
         return None
-    return (dt.datetime.now(dt.UTC) - when).days
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=dt.UTC)
+    return max(0, (dt.datetime.now(dt.UTC) - when).days)
+
+
+# Attributes Confluence adds when it saves a page; they must not count as a content change.
+_SAVE_ATTRS_RX = re.compile(
+    r'\s(?:ac:schema-version|ac:macro-id|ac:local-id|local-id|ri:version-at-save|data-[\w-]+)'
+    r'="[^"]*"'
+)
 
 
 def _norm_storage(s: str) -> str:
-    return re.sub(r"\s+", " ", s or "").strip()
+    s = _SAVE_ATTRS_RX.sub("", s or "")
+    s = re.sub(r">\s+<", "><", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def same_content(existing: str, new: str) -> bool:
+    """True if writing `new` would not change the page (ignoring Confluence's save-time
+    attributes and whitespace; falls back to comparing the Markdown rendering)."""
+    if _norm_storage(existing) == _norm_storage(new):
+        return True
+    return to_markdown(existing).strip() == to_markdown(new).strip()
 
 
 def register(t: Registrar) -> None:
@@ -240,7 +263,7 @@ def _register_confluence(t: Registrar) -> None:
             parent = await resolve_parent(ctx, client, space, parent_id, parent_title)
             page = await client.create_page(space, title.strip(), storage, parent)
             action = "created"
-        elif _norm_storage(page.get("body") or "") == _norm_storage(storage):
+        elif same_content(page.get("body") or "", storage):
             action = "unchanged"
         else:
             page = await client.update_page(page, storage=storage, message=version_message)

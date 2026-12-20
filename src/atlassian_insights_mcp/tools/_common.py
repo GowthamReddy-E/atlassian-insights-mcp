@@ -16,7 +16,7 @@ from atlassian_insights_mcp.audit import AuditLog
 from atlassian_insights_mcp.clients.base import AtlassianError
 from atlassian_insights_mcp.clients.confluence import ConfluenceClient
 from atlassian_insights_mcp.clients.jira import JiraClient
-from atlassian_insights_mcp.config import Product, Settings
+from atlassian_insights_mcp.config import Product, Settings, space_key
 
 MAX_TEXT_CHARS = 20_000
 MAX_PARALLEL_REQUESTS = 8
@@ -58,7 +58,7 @@ def jira_from(ctx: Context) -> JiraClient:
 # ---- safety ---------------------------------------------------------------------------------
 
 def space_or_default(ctx: Context, space: str) -> str:
-    space = (space or app(ctx).settings.confluence_default_space or "").strip().upper()
+    space = space_key(space or app(ctx).settings.confluence_default_space or "")
     if not space:
         raise AtlassianError("Pass a space key (or set CONFLUENCE_DEFAULT_SPACE).")
     return space
@@ -71,12 +71,12 @@ def project_or_default(ctx: Context, project: str) -> str:
     return project
 
 
-def check_space(ctx: Context, space_key: str | None) -> None:
+def check_space(ctx: Context, key: str | None) -> None:
     """Refuse writes outside CONFLUENCE_ALLOWED_SPACES (when set)."""
     allowed = app(ctx).settings.allowed_spaces
-    if allowed and (space_key or "").upper() not in allowed:
+    if allowed and space_key(key or "") not in allowed:
         raise AtlassianError(
-            f"Writing to Confluence space '{space_key}' is not allowed "
+            f"Writing to Confluence space '{key}' is not allowed "
             f"(CONFLUENCE_ALLOWED_SPACES={','.join(sorted(allowed))})."
         )
 

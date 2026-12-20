@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from atlassian_insights_mcp.clients.base import AtlassianClient, AtlassianError
-from atlassian_insights_mcp.config import Settings
+from atlassian_insights_mcp.config import Settings, space_key
 
 
 class ConfluenceClient(AtlassianClient):
@@ -25,7 +25,7 @@ class ConfluenceClient(AtlassianClient):
 
     async def space_id(self, key: str) -> str:
         """Cloud only: v2 endpoints take a numeric space id."""
-        key = key.upper()
+        key = space_key(key)
         if key not in self._space_ids:
             data = await self.get("/api/v2/spaces", keys=key, limit=1)
             results = data.get("results") or []
@@ -40,7 +40,7 @@ class ConfluenceClient(AtlassianClient):
         return self._space_keys[space_id]
 
     def _remember_space(self, s: dict) -> None:
-        self._space_ids[s["key"].upper()] = str(s["id"])
+        self._space_ids[space_key(s["key"])] = str(s["id"])
         self._space_keys[str(s["id"])] = s["key"]
 
     async def list_spaces(self, limit: int = 50, query: str = "") -> list[dict]:
