@@ -3,6 +3,21 @@
 All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `tests/test_audit.py` (writes logged on success / failure / refusal, reads not logged, secrets
+  masked, file mode 0600) and `tests/test_efficiency.py` (request budgets for the one-call tools,
+  output-size budgets for pages, issues and search).
+- Page bodies over 1,000,000 characters are refused before sending, with a hint to split the page.
+
+### Fixed
+- Configuration errors at startup print one readable message per problem (and exit code 2)
+  instead of a Python traceback.
+- Sprint names on Data Center (sent as `...Sprint@1a2b[...,name=Sprint 4,...]` strings) are
+  parsed; the active sprint is preferred on both deployments.
+- Audit log also masks arguments named like `authorization`, `cookie` or `bearer`.
+
 ## [0.1.1] - 2026-12-20
 
 First run against a live Atlassian Cloud site: every read tool, and the write tools on a test
