@@ -3,7 +3,12 @@
 All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-20
+
+32 of 34 tools and all 4 prompts have now run against a live Atlassian Cloud site (not called
+directly: `confluence_create_page`, `confluence_update_page`, which use the same API calls as
+`confluence_write_doc`). New in this round: `jira_create_issues_bulk` (epic + tasks with a "blocked by" link) and the prompts
+`plan_to_tickets`, `file_bug_from_failure`, `write_design_doc`, `meeting_notes`.
 
 ### Added
 - `tests/test_audit.py` (writes logged on success / failure / refusal, reads not logged, secrets
@@ -17,6 +22,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Sprint names on Data Center (sent as `...Sprint@1a2b[...,name=Sprint 4,...]` strings) are
   parsed; the active sprint is preferred on both deployments.
 - Audit log also masks arguments named like `authorization`, `cookie` or `bearer`.
+- `meeting_notes` prompt no longer tells the model to pass `space=''` when no space is given
+  (found in the live test); the default space is used.
 
 ## [0.1.1] - 2026-12-20
 
